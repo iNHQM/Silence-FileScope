@@ -22,9 +22,24 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -v -count=1 -cover ./...
+      - name: Exercise offline report in Chromium
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          go run . -html "$RUNNER_TEMP/preview.html" README.md
+          google-chrome --headless --no-sandbox --disable-gpu --dump-dom "file://$RUNNER_TEMP/preview.html" > "$RUNNER_TEMP/dom.html"
+          grep -Fq '>1 of 1 shown</p>' "$RUNNER_TEMP/dom.html"
       - name: Race detector
         if: runner.os == 'Linux'
         run: go test -race ./...
+      - name: Check Go formatting
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          if [[ -n "$(gofmt -l *.go)" ]]; then
+            gofmt -d *.go
+            exit 1
+          fi
       - name: Build and smoke-test Windows x64 executable
         if: runner.os == 'Windows'
         shell: pwsh
