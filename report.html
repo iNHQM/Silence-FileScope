@@ -10,7 +10,7 @@
 <h2>Entropy distribution</h2><p>Files per band, in bits per byte. Select a band to filter the inventory.</p>
 <div class="chart">{{range $i,$n:=.Bands}}<div class="bin"><button class="band" data-band="{{$i}}" aria-label="Filter entropy band {{$i}}" aria-pressed="false">{{$i}}+</button><b>{{$n}}</b><meter min="0" max="{{if $.Files}}{{len $.Files}}{{else}}1{{end}}" value="{{$n}}">{{$n}}</meter></div>{{end}}</div>
 <h2>File inventory</h2><div class="controls"><label for="query">Search paths, hashes or findings</label><input id="query" type="search"><button id="flag" aria-pressed="false">Flagged only</button><p role="status" id="count"></p></div>
-{{range .Files}}<details class="file" data-entropy="{{printf "%.12f" .Entropy}}" data-flag="{{if .Indicators}}1{{else}}0{{end}}"><summary><bdi>{{.Path}}</bdi> · {{.Format}}{{if .Indicators}} · Review{{end}}</summary>
+{{range .Files}}<details class="file" data-entropy="{{.Entropy}}" data-flag="{{if .Indicators}}1{{else}}0{{end}}"><summary><bdi>{{.Path}}</bdi> · {{.Format}}{{if .Indicators}} · Review{{end}}</summary>
 <dl><dt>Size</dt><dd>{{.Bytes}} bytes</dd><dt>Modified UTC</dt><dd>{{.Modified}}</dd><dt>Mode</dt><dd>{{.Mode}}</dd><dt>MIME</dt><dd>{{.MIME}}</dd><dt>Entropy</dt><dd>{{printf "%.4f" .Entropy}} bits/byte</dd>
 <dt>SHA-256</dt><dd><code>{{.SHA256}}</code> <button class="copy">Copy SHA-256</button></dd><dt>SHA-512</dt><dd><code>{{.SHA512}}</code></dd><dt>SHA-1</dt><dd><code>{{.SHA1}}</code></dd><dt>MD5</dt><dd><code>{{.MD5}}</code></dd>
 {{if .DuplicateOf}}<dt>Matches</dt><dd><bdi>{{.DuplicateOf}}</bdi></dd>{{end}}</dl>

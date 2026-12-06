@@ -11,8 +11,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
         with:
           go-version: stable
           cache: false
@@ -32,6 +32,9 @@ jobs:
       - name: Race detector
         if: runner.os == 'Linux'
         run: go test -race ./...
+      - name: Audit reachable Go vulnerabilities
+        if: runner.os == 'Linux'
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
       - name: Check Go formatting
         if: runner.os == 'Linux'
         shell: bash
@@ -63,3 +66,26 @@ jobs:
           name: FileScope-windows-x64
           path: dist/
           if-no-files-found: error
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, '[release] ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: FileScope-windows-x64
+          path: dist
+      - name: Publish tested Windows executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          (cd dist && tr -d '\r' < SHA256SUMS.txt | sha256sum --check)
+          version=$(awk -F'"' '/^const version = / {print $2}' main.go)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Silence FileScope $version" --notes-file CHANGELOG.md dist/filescope.exe dist/SHA256SUMS.txt dist/TOOLCHAIN.txt
